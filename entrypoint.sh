@@ -1,25 +1,5 @@
-#!/bin/bash
-
-# Download model weights
-echo "Downloading model weights..."
-python utils/download.py
-
-# Run tests (excluding mivolo_handler_test.py)
-echo "Running tests..."
-nox
-
-# Check the exit status of the pytest command
-if [ $? -eq 0 ]; then
-    echo "All tests passed successfully!"
-    
-    # Generate .mar files
-    echo "Generating .mar files..."
-    bash generate_mares.sh
-    
-    # Start TorchServe deployment
-    echo "Starting TorchServe deployment..."
-    bash start_torchserve.sh
-else
-    echo "Some tests failed. Please check the test output for more details."
-    exit 1
-fi
+#!/bin/sh
+set -eu
+export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"
+export OPENBLAS_NUM_THREADS="${OPENBLAS_NUM_THREADS:-1}"
+exec python -m uvicorn src.analysis.api:app --host "${FACE_HOST:-127.0.0.1}" --port 8000 --no-access-log "$@"

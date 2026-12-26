@@ -87,8 +87,8 @@ class SixDRepNet360(nn.Module):
 
 
 class HeadPoseEstimator:
-    def __init__(self, weights_url: Optional[str] = None) -> None:
-        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+    def __init__(self, weights_url: Optional[str] = None, device=None) -> None:
+        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.model = SixDRepNet360(torchvision.models.resnet.Bottleneck, [3, 4, 6, 3])
         self.load_weights(weights_url)
         self.model.to(self.device)
@@ -110,7 +110,7 @@ class HeadPoseEstimator:
                 "https://cloud.ovgu.de/s/2sP3yLrEwyfSmqC/download/6DRepNet360_300W_LP_AFLW2000.pth"
             )
         else:
-            saved_state_dict = torch.load(weights_url)
+            saved_state_dict = torch.load(weights_url, map_location="cpu", weights_only=True)
 
         if "model_state_dict" in saved_state_dict:
             self.model.load_state_dict(saved_state_dict["model_state_dict"])
@@ -119,13 +119,13 @@ class HeadPoseEstimator:
 
     def process_image(self, image: Union[str, np.ndarray, Image.Image]) -> torch.Tensor:
         if isinstance(image, Image.Image):
-            image_tensor = self.transform(image)
+            image_tensor = self.transform(image.convert("RGB"))
         elif isinstance(image, str):
             image = Image.open(image)
-            image_tensor = self.transform(image)
+            image_tensor = self.transform(image.convert("RGB"))
         elif isinstance(image, np.ndarray):
             image = Image.fromarray(image)
-            image_tensor = self.transform(image)
+            image_tensor = self.transform(image.convert("RGB"))
         else:
             raise TypeError("Unsupported image type")
         return image_tensor.to(self.device)

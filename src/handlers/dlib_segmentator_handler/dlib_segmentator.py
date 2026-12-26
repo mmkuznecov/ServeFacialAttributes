@@ -53,40 +53,14 @@ class DlibSegmentator:
         self.detector = dlib.get_frontal_face_detector()
         self.predictor = dlib.shape_predictor(predictor_path)
 
-    def segment_face(self, image: np.ndarray) -> np.ndarray:
-        # Convert the image to RGB color space
-        image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-
-        # Detect faces in the image
-        faces = self.detector(image_rgb)
-
-        # Create a blank mask with the same dimensions as the input image
+    def segment_face(self, image: np.ndarray, box=None) -> np.ndarray:
+        """RGB input. If the caller already has a detection, never re-detect."""
+        faces = self.detector(image) if box is None else [dlib.rectangle(*box)]
         mask = np.zeros(image.shape[:2], dtype=np.uint8)
-
-        # Iterate over the detected faces
         for face in faces:
-            # Get the facial landmarks
-            landmarks = self.predictor(image_rgb, face)
-
-            # Convert the landmarks to a NumPy array
-            landmarks_points = np.array(
-                [
-                    (landmarks.part(i).x, landmarks.part(i).y)
-                    for i in range(landmarks.num_parts)
-                ],
-                dtype=np.int32,
+            points = np.array(
+                [(p.x, p.y) for p in self.predictor(image, face).parts()], dtype=np.int32
             )
-
-            # Iterate over the segmentation color mapping
-            for region_indices, color_value in SEGMENTATION_COLOR_MAPPING.items():
-                # Extract the landmark points for the current region
-                region_points = landmarks_points[list(region_indices)]
-
-                # Create a mask for the current region
-                region_mask = np.zeros(image.shape[:2], dtype=np.uint8)
-                cv2.fillPoly(region_mask, [region_points], color_value)
-
-                # Combine the region mask with the overall mask based on priority
-                mask = np.where(region_mask != 0, region_mask, mask)
-
+            for indices, label in SEGMENTATION_COLOR_MAPPING.items():
+                cv2.fillPoly(mask, [points[list(indices)]], label)
         return mask

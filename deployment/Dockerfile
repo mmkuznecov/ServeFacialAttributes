@@ -1,32 +1,32 @@
-# Use the specified base image
-FROM fabridamicelli/torchserve:0.9.0-gpu-python3.9
+FROM python:3.11-slim-bookworm AS build
+WORKDIR /app
+RUN pip install --no-cache-dir uv==0.7.9
+COPY pyproject.toml uv.lock ./
+ARG GEOMETRY=0
+ARG NEURAL=0
+RUN set -eu; extras=""; \
+    if [ "$GEOMETRY" = 1 ]; then \
+        apt-get update && apt-get install -y --no-install-recommends cmake g++ make; \
+        extras="--extra geometry"; \
+    fi; \
+    if [ "$NEURAL" = 1 ]; then extras="$extras --extra neural"; fi; \
+    uv sync --locked --no-dev --no-cache $extras
+COPY src/analysis/registry.py src/analysis/face.py src/analysis/
+COPY utils utils/
+COPY models models/
+RUN .venv/bin/python -m utils.download yunet && \
+    if [ "$GEOMETRY" = 1 ]; then .venv/bin/python -m utils.download dlib_face_segmentation; fi && \
+    chmod 0444 models/*/weights/*
 
-# Set the working directory in the container
-WORKDIR /usr/src/app
-
-# Switch to root to install packages
-USER root
-
-# Update the package lists and install wget
-RUN apt-get update && \
-    apt-get install -y wget && \
-    rm -rf /var/lib/apt/lists/*
-
-# Copy the project files into the container
-COPY . .
-
-# Install Python dependencies
-RUN pip install --no-cache-dir -r deployment/docker_requirements.txt
-
-# Download model weights and prepare the model archives
-RUN python utils/download.py && bash generate_mares.sh
-
-# Expose the port TorchServe listens on
-EXPOSE 8080 8081 8082
-
-# Set execute permissions for the entrypoint script
-RUN chmod +x deployment/dockerd-entrypoint.sh
-
-# Use the modified dockerd-entrypoint.sh script as the entry point
-ENTRYPOINT ["./deployment/dockerd-entrypoint.sh"]
-CMD ["serve"]
+FROM python:3.11-slim-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY --from=build /app /app
+COPY src src/
+COPY entrypoint.sh .
+ENV PATH="/app/.venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 HOME=/tmp FACE_HOST=0.0.0.0
+USER 10001:10001
+EXPOSE 8000
+HEALTHCHECK --interval=20s --timeout=5s CMD python -c "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"
+ENTRYPOINT ["sh", "entrypoint.sh"]

@@ -46,8 +46,7 @@ class FaceSegmentationPredictor:
         )
         self.CLASS_COLOR_MAP = CLASS_COLOR_MAP
 
-    def predict(self, image: Image.Image) -> Image.Image:
-        original_size = image.size
+    def predict_labels(self, image: Image.Image) -> np.ndarray:
 
         # Pad the image to make its dimensions divisible by 16
         width, height = image.size
@@ -66,23 +65,10 @@ class FaceSegmentationPredictor:
             output = self.model(input_tensor)
             pred_mask = output.argmax(dim=1).squeeze().cpu().numpy()
 
-        # Create a RGB segmentation map
-        rgb_mask = np.zeros((pred_mask.shape[0], pred_mask.shape[1], 3), dtype=np.uint8)
-        for class_index, color in CLASS_COLOR_MAP.items():
-            rgb_mask[pred_mask == class_index] = color
+        x, y = (new_width - width) // 2, (new_height - height) // 2
+        return pred_mask[y:y+height, x:x+width].astype(np.uint8)
 
-        # Crop the RGB mask to the original image size
-        rgb_mask = Image.fromarray(rgb_mask)
-        rgb_mask = rgb_mask.crop(
-            (
-                (new_width - width) // 2,
-                (new_height - height) // 2,
-                (new_width + width) // 2,
-                (new_height + height) // 2,
-            )
-        )
-
-        # Resize the RGB mask to the original image size without interpolation
-        rgb_mask = rgb_mask.resize(original_size, resample=Image.NEAREST)
-
-        return rgb_mask
+    def predict(self, image: Image.Image) -> Image.Image:
+        """Legacy color visualization. Model consumers should use predict_labels."""
+        palette = np.asarray(list(CLASS_COLOR_MAP.values()), dtype=np.uint8)
+        return Image.fromarray(palette[self.predict_labels(image)])

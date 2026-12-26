@@ -72,10 +72,5 @@ def test_postprocess(handler_instance, inference_output, preprocessed_image):
             mask.shape[:2] == original_image.size[::-1]
         ), "Size of the segmented mask should match the original image"
 
-        unique_colors = set(tuple(color) for m2d in mask for color in m2d)
-        expected_colors = set(handler_instance.model.CLASS_COLOR_MAP.values())
-        assert unique_colors.issubset(
-            expected_colors
-        ), "Segmented mask should only contain expected colors"
-
-    print("Postprocessed data:", postprocessed_output)
+        assert mask.ndim == 2
+        assert set(np.unique(mask)).issubset(handler_instance.model.CLASS_COLOR_MAP)
