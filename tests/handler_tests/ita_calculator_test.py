@@ -26,7 +26,7 @@ def sample_image_path():
 
 @pytest.fixture
 def sample_image(sample_image_path):
-    return cv2.imread(sample_image_path)
+    return cv2.cvtColor(cv2.imread(sample_image_path), cv2.COLOR_BGR2RGB)
 
 
 @pytest.fixture

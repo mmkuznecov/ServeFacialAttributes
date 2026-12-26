@@ -1,0 +1,63 @@
+# All paths are relative to this directory. Only pinned files can be downloaded.
+detector: yunet
+profiles:
+  detect: []
+  fast: [quality]
+  skin: [quality, apparent_skincolor, ita]
+  pose_age: [quality, headpose, age]
+  portrait: [quality, headpose, glasses, beard, baldness]
+  parsing: [deeplab_face_segmentation, apparent_skincolor_deeplab]
+models:
+  yunet:
+    kind: yunet
+    version: "2023mar"
+    weights: yunet/weights/yunet.onnx
+    url: https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx
+    sha256: 8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4
+  face_detection:
+    kind: yolo
+    device: cpu
+    version: "8n"
+    weights: face_detection/weights/yolov8n-face.pt
+    url: https://drive.usercontent.google.com/download?id=1qcr9DbgsX3ryrz2uU8w4Xm3cOrRywXqb&export=download&authuser=0
+    sha256: d545bf1add5aa736a4febac4f4f9245a6d596cd0fe70d5d57989fe0cb9e626ca
+  quality: {kind: quality, version: "1"}
+  dlib_face_segmentation:
+    kind: dlib
+    version: "81"
+    weights: dlib/weights/shape_predictor_81_face_landmarks.dat
+    url: https://raw.githubusercontent.com/codeniko/shape_predictor_81_face_landmarks/master/shape_predictor_81_face_landmarks.dat
+    sha256: 8cae4375589dd915d9a0a881101bed1bbb4e9887e35e63b024388f1ca25ff869
+  deeplab_face_segmentation:
+    kind: deeplab
+    weights: deeplabv3_face/weights/deeplabv3plus_celebamask.pth
+  apparent_skincolor: {kind: skin, version: "2", requires: [dlib_face_segmentation]}
+  apparent_skincolor_deeplab: {kind: skin, version: "2", requires: [deeplab_face_segmentation]}
+  ita: {kind: ita, version: "2", requires: [dlib_face_segmentation]}
+  beard: {kind: classifier, crop: context, weights: beard/weights/beard_weights.pth}
+  baldness: {kind: classifier, crop: context, weights: baldness/weights/bald_weights.pth}
+  glasses: {kind: classifier, weights: glasses/weights/glasses_weights.pth}
+  happiness: {kind: classifier, weights: happiness/weights/happy_model.pth}
+  emotions: {kind: classifier, weights: emotions/weights/emotion_model.pth}
+  gender: {kind: classifier, weights: gender/weights/gender_model.pth}
+  race: {kind: classifier, weights: race/weights/race_model.pth}
+  headpose:
+    kind: headpose
+    crop: context
+    version: "6DRepNet360-fullrange"
+    weights: headpose/weights/headpose_weights.pth
+    url: https://huggingface.co/fodorad/exordium-weights/resolve/37030af1a24b4e4906476b410c6ee018b4351f27/sixdrepnet360_fullrange.pth
+    sha256: 3ee08f1e04b8d452a6c4a40926a6f38051894ae6d0aaa6d191fe6d8bc6e4f9c6
+  age:
+    kind: age
+    version: "MiVOLO-UTK-4.23"
+    weights: age/weights/model_age_utk_4.23.pth.tar
+    url: https://drive.usercontent.google.com/download?id=1LtDfAJrWrw-QA9U5IuC3_JImbvAQhrJE&export=download&confirm=t
+    sha256: 05a15e3df8aaec22e08ffc04bc5db51190b0d68d327d82d9362fa24adba3d79a
+  arcface:
+    kind: arcface
+    crop: aligned
+    version: "resnet18-110-gray"
+    weights: arcface/weights/resnet18_110_arcface.pth
+    url: https://drive.usercontent.google.com/download?id=1m7jSX3RLkhEWs_2Xkr4T76PTcqMHFLaO&export=download&confirm=t
+    sha256: 69554b3184575bdda7ecf7f40caf2b0c5ecbd0617b676d2209d8bf0e7e3d8042

@@ -1,52 +1,29 @@
-from locust import HttpUser, task, between
 import os
 import random
+from pathlib import Path
 
-MODELS_LIST = [
-    "beard",
-    "baldness",
-    "gender",
-    "face_detection",
-    "glasses",
-    "happiness",
-    "ita",
-    "headpose",
-    "race",
-    "emotions",
-]
+from locust import HttpUser, between, task
 
 
 class FacialAttributesUser(HttpUser):
-    wait_time = between(
-        1, 5
-    )  # Simulate users waiting between 1 and 5 seconds between tasks
-
-    def on_start(self):
-        """On start, list all available models and images"""
-        self.models = MODELS_LIST  # Assuming this retrieves model names correctly
-        self.images = [
-            os.path.join("tests/test_images", img_path)
-            for img_path in os.listdir("tests/test_images")
-            if img_path.lower().endswith((".png", ".jpg", ".jpeg", ".bmp"))
-        ]
+    wait_time = between(0.05, 0.2)
+    images = tuple(
+        p.read_bytes() for p in (Path(__file__).parents[1] / "test_images").glob("*.jpg")
+    )
+    profile = os.getenv("FACE_PROFILE", "fast")
 
     @task
-    def predict_image_on_all_models(self):
-        """Send the same random image to all models for prediction"""
-        if not self.images:
-            return
-
-        image_path = random.choice(self.images)
-        for model_name in self.models:
-            self.send_prediction(model_name, image_path)
-
-    def send_prediction(self, model_name, image_path):
-        """Helper function to send prediction request"""
-        url = f"/predictions/{model_name}"
-        with open(image_path, "rb") as img_file:
-            self.client.post(
-                url,
-                data=img_file.read(),
-                headers={"Content-Type": "application/octet-stream"},
-                name=f"POST /predictions/{model_name}",  # Name parameter groups requests in the UI
-            )
+    def analyze(self):
+        headers = {"Content-Type": "image/jpeg"}
+        if token := os.getenv("FACE_API_KEY"):
+            headers["Authorization"] = f"Bearer {token}"
+        with self.client.post(
+            "/v1/analyze",
+            params={"profile": self.profile},
+            data=random.choice(self.images),
+            headers=headers,
+            timeout=35,
+            catch_response=True,
+        ) as response:
+            if response.status_code == 200 and any(f["errors"] for f in response.json()["faces"]):
+                response.failure("partial model failure")

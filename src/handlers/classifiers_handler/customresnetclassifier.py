@@ -21,7 +21,7 @@ class CustomResnetClassifier:
         # self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self.device = device
         self.num_classes = num_classes
-        model = models.resnet50(pretrained=False)
+        model = models.resnet50(weights=None)
         num_ftrs = model.fc.in_features
         model.fc = nn.Linear(num_ftrs, num_classes)
         model.load_state_dict(torch.load(weights, map_location=self.device))
@@ -35,7 +35,7 @@ class CustomResnetClassifier:
         elif isinstance(image, np.ndarray):
             image = Image.fromarray(cv2.cvtColor(image, cv2.COLOR_BGR2RGB))
         # If the image is already a PIL Image, no conversion is needed
-        image_tensor = transform(image)
+        image_tensor = transform(image.convert("RGB"))
         return image_tensor
 
     def predict(self, image: Union[str, np.ndarray, Image.Image, List]) -> torch.Tensor:
@@ -63,8 +63,8 @@ class CustomResnetClassifier:
             for prob in probabilities:
                 # Assuming mapping contains exactly 2 classes for binary classification
                 class_predictions = {
-                    mapping[0]: float(1 - prob),
-                    mapping[1]: float(prob),
+                    mapping[0]: 1 - prob.item(),
+                    mapping[1]: prob.item(),
                 }
                 predictions.append(class_predictions)
         return predictions

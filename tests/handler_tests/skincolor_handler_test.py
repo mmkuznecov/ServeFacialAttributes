@@ -35,6 +35,7 @@ def req_input(image_path, mask_path):
         {
             "body": {
                 "image": image_request_input[0]["body"],
+                "return_raw_values": True,
                 "mask": mask_request_input[0]["body"],
             }
         }

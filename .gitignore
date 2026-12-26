@@ -15,3 +15,9 @@ skincolor_segmentation_pipeline.py
 .nox/
 .coverage
 /htmlcov
+.venv/
+.ruff_cache/
+*.egg-info/
+coverage.xml
+
+/key_file.json

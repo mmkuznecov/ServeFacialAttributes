@@ -25,26 +25,22 @@ class YOLOv8FaceDetectionHandler(BaseHandler):
 
         for row in data:
             image = row.get("data") or row.get("body")
-            image = Image.open(io.BytesIO(image))
+            image = Image.open(io.BytesIO(image)).convert("RGB")
             images.append(image)
 
         return images
 
     def inference(self, imgs: List[Image.Image]) -> List[Any]:
         """Run inference on the preprocessed data."""
-        results = []
-        for img in imgs:
-            result = self.model(img, verbose=False)
-            results.append(result)
-        return results
+        return self.model(imgs, verbose=False)
 
-    def postprocess(
-        self, inference_output: List[Any]
-    ) -> List[Dict[str, List[List[float]]]]:
-        """Postprocess the inference output."""
-        results = []
-        for result in inference_output:
-            # Convert tensor to a list of xywh format bounding boxes
-            boxes = result[0].boxes.xywh.cpu().tolist()
-            results.append({"boxes": boxes})
-        return results
+    def postprocess(self, inference_output: List[Any]) -> List[Dict[str, Any]]:
+        # Preserve the legacy center-xywh field for existing consumers.
+        return [
+            {
+                "boxes": r.boxes.xywh.cpu().tolist(),
+                "xyxy": r.boxes.xyxy.cpu().tolist(),
+                "scores": r.boxes.conf.cpu().tolist(),
+            }
+            for r in inference_output
+        ]

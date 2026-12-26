@@ -38,7 +38,7 @@ class FaceSegmentationHandler(BaseHandler):
     def inference(self, images: List[Image.Image]) -> List[Image.Image]:
         segmentation_masks = []
         for image in images:
-            mask = self.model.predict(image)
+            mask = self.model.predict_labels(image)
             segmentation_masks.append(mask)
         return segmentation_masks
 

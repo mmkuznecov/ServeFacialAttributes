@@ -77,7 +77,7 @@ def test_get_skin_values(skin_color_predictor, sample_image, sample_mask):
 
 
 def test_predict(skin_color_predictor, sample_image, sample_mask):
-    result = skin_color_predictor.predict(sample_image, sample_mask)
+    result = skin_color_predictor.predict(sample_image, sample_mask, return_raw_values=True)
     assert isinstance(result, dict), "Result should be a dictionary"
     for key in ["lum", "hue", "lum_std", "hue_std", "a_values", "b_values"]:
         assert key in result, f"Result should contain '{key}'"

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>FaceLab · Анализ лиц</title>
+    <link rel="icon" href="/ui/mark.svg" />
+    <link rel="stylesheet" href="/ui/style.css" />
+    <script src="/ui/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a href="#analysis" class="brand">
+          <img src="/ui/mark.svg" alt="" width="36" height="36" />
+          FaceLab
+        </a>
+        <nav>
+          <a href="#analysis">
+            <i data-icon="scan"></i>
+            Анализ
+          </a>
+          <a href="#resources">
+            <i data-icon="activity"></i>
+            Ресурсы
+          </a>
+          <a href="#models">
+            <i data-icon="box"></i>
+            Модели
+          </a>
+        </nav>
+        <div class="right">
+          <span id="status" role="status">Подключение</span>
+          <a href="/docs" class="api" target="_blank" rel="noopener">
+            API
+            <i data-icon="external"></i>
+          </a>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div id="notice" role="alert" hidden></div>
+      <section id="analysis">
+        <div class="heading">
+          <h1>Анализ лиц</h1>
+          <div class="actions">
+            <label class="select">
+              <i data-icon="sliders"></i>
+              <select id="profile" aria-label="Профиль анализа">
+                <option>Быстрый анализ</option>
+              </select>
+              <i data-icon="chevron"></i>
+            </label>
+            <button class="primary" data-upload>
+              <i data-icon="upload"></i>
+              Загрузить фото
+            </button>
+            <input type="file" accept="image/jpeg,image/png,image/webp" id="file" hidden />
+          </div>
+        </div>
+        <div class="workspace">
+          <article class="card viewer">
+            <div id="stage">
+              <div id="picture">
+                <img id="photo" src="/ui/demo.webp" alt="Изображение для анализа" draggable="false" />
+                <div id="marks"></div>
+              </div>
+              <div class="floating">
+                <span id="filename">Пример 01</span>
+                <button id="expand" class="icon" title="На весь экран" aria-label="На весь экран">
+                  <i data-icon="expand"></i>
+                </button>
+              </div>
+              <div class="toolbar">
+                <button id="boxes" aria-pressed="true">
+                  <i data-icon="frame"></i>
+                  Рамки
+                </button>
+                <button id="points" aria-pressed="true">
+                  <i data-icon="points"></i>
+                  Точки
+                </button>
+                <span id="size"></span>
+              </div>
+              <div class="drop-hint">
+                <i data-icon="upload"></i>
+                Отпустите фото для анализа
+              </div>
+            </div>
+            <div class="samples">
+              <strong>Примеры</strong>
+              <div id="gallery"></div>
+              <button
+                class="add"
+                data-upload
+                title="Загрузить своё фото"
+                aria-label="Загрузить своё фото"
+              >
+                <i data-icon="plus"></i>
+              </button>
+            </div>
+          </article>
+          <article class="card results">
+            <div class="result-title">
+              <h2>Результаты</h2>
+              <span id="count" hidden></span>
+              <button id="save" class="secondary" disabled>
+                <i data-icon="download"></i>
+                JSON
+              </button>
+            </div>
+            <div id="result" aria-live="polite"><div class="empty">Загрузка…</div></div>
+            <div class="result-foot" hidden>
+              <button id="json">
+                <i data-icon="code"></i>
+                Посмотреть JSON
+              </button>
+              <span id="duration"></span>
+            </div>
+          </article>
+        </div>
+        <div class="section-title">
+          <h2>Ресурсы сервиса</h2>
+          <a href="#resources">
+            Подробнее
+            <i data-icon="arrow"></i>
+          </a>
+        </div>
+        <div id="stats" class="stats"></div>
+      </section>
+      <section id="resources" hidden>
+        <div class="heading">
+          <h1>Ресурсы сервиса</h1>
+          <span id="uptime"></span>
+        </div>
+        <div class="charts" id="charts"></div>
+        <div class="section-title">
+          <h2>Процесс и запросы</h2>
+          <a href="/metrics" id="metrics">
+            Prometheus
+            <i data-icon="external"></i>
+          </a>
+        </div>
+        <div class="card details" id="details"></div>
+        <p class="note">
+          Показатели относятся к одному процессу FastAPI. 100% CPU соответствует одному занятому ядру.
+          RSS показывает, сколько оперативной памяти занимает процесс. Замеры выполняются раз в секунду и
+          могут пропустить короткие пики. P95 рассчитывается по последним 100 успешным запросам анализа.
+        </p>
+      </section>
+      <section id="models" hidden>
+        <div class="heading">
+          <h1>Модели</h1>
+          <button id="reload" class="secondary">
+            <i data-icon="refresh"></i>
+            Обновить
+          </button>
+        </div>
+        <div class="card" id="catalog"></div>
+        <p class="note">
+          Реестр моделей на сервере. Модели загружаются при первом использовании. Наличие файла весов ещё
+          не гарантирует успешный запуск.
+        </p>
+      </section>
+    </main>
+    <dialog id="custom">
+      <form id="settings">
+        <h2>Свой профиль</h2>
+        <div id="options"></div>
+        <label>
+          Максимум лиц
+          <input type="number" min="1" max="16" required value="8" id="limit" />
+        </label>
+        <div class="actions">
+          <button class="secondary" type="button" id="cancel">Отмена</button>
+          <button class="primary">Анализировать</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="raw">
+      <div class="result-title">
+        <h2 id="raw-title">Ответ API</h2>
+        <button class="icon" title="Закрыть" aria-label="Закрыть" id="close">
+          <i data-icon="x"></i>
+        </button>
+      </div>
+      <pre id="payload"></pre>
+      <button class="secondary" id="copy">
+        <i data-icon="copy"></i>
+        Копировать
+      </button>
+    </dialog>
+    <dialog id="login">
+      <form id="auth">
+        <h2>Доступ к сервису</h2>
+        <label for="key">API-ключ</label>
+        <input id="key" type="password" autocomplete="off" required />
+        <p id="auth-error" role="alert"></p>
+        <button class="primary">Подключиться</button>
+      </form>
+    </dialog>
+  </body>
+</html>

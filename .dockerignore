@@ -1,0 +1,11 @@
+**
+!src/**/*.py
+!src/web/*
+!models/registry.yaml
+!models/*/index_to_name.json
+!utils/download.py
+!pyproject.toml
+!uv.lock
+!entrypoint.sh
+**/weights/**
+**/__pycache__/**
